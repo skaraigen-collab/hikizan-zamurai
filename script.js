@@ -232,6 +232,7 @@ function buildGrid(){
 function resetGrid(){
   const host = document.getElementById('grid25');
   if(!host) return;
+  host.classList.remove('ten-frame');
   host.querySelectorAll('.cell').forEach(c=> c.innerHTML='');
 }
 function getCell(row, col){
@@ -885,6 +886,8 @@ function renderSubQuestion(A, B, pattern, showMode, token){
   }
 
   sub_placeDots(A);
+  // 11以上の被減数では、下2段（5+5）を10のまとまりとして囲む。
+  if(A>=11) document.getElementById('grid25')?.classList.add('ten-frame');
 
   if(B<=0) return;
 

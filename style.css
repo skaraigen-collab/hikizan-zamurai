@@ -1100,3 +1100,18 @@ body.is-home{
 .sync-actions{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:18px 0}
 .sync-actions .btn{min-height:44px;white-space:normal}
 .sync-actions .btn:disabled{opacity:.5;cursor:default}
+
+/* ひき算：10のまとまり（5個×2段）をオレンジの枠で示す */
+#grid25{position:relative;}
+#grid25.ten-frame:not(.nodots)::after{
+  content:"";
+  position:absolute;
+  grid-column:1 / 6;
+  grid-row:4 / 6;
+  inset:0;
+  box-sizing:border-box;
+  border:3px solid #f59e0b;
+  border-radius:4px;
+  z-index:3;
+  pointer-events:none;
+}
