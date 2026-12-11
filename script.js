@@ -247,7 +247,7 @@ const BGM_URL="https://otologic.jp/sounds/bgm/pre/GB-Fighting-B11-1(Stage7).mp3"
 const CORRECT_SE_URL="https://otologic.jp/sounds/se/pre2/Motion-Agility09-1.mp3";
 let bgmAudio=null,correctSeAudio=null,audioCtx=null,bgmWanted=false,bgmPending=null,bgmRetry=0,speechGeneration=0,speechActive=null,voicePreparation=null;
 const activeBeeps=new Set();
-function audioSessionSetup(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(_){}}
+function audioSessionSetup(){try{if(navigator.audioSession&&navigator.audioSession.type!=='ambient')navigator.audioSession.type='ambient';}catch(_){}}
 function ensureAudio(){
  if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;try{if(AC)audioCtx=new AC();}catch(_){}}
  if(audioCtx&&audioCtx.state!=='running'&&audioCtx.state!=='closed')audioCtx.resume().catch(()=>{});
