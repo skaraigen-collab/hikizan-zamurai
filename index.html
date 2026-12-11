@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ひきざんざむらい</title>
-  <link rel="stylesheet" href="style.css?v=ten-frame-1" />
+  <link rel="stylesheet" href="style.css?v=learning-rules-1" />
 </head>
 <body>
 
@@ -167,30 +167,41 @@
         <h2 class="page-title">SETTINGS</h2>
 
         <div id="challenge-controls" class="editor-controls">
-          <label>チャレンジモード：
-            <select id="challenge-mode">
-              <option value="normal">きょうのチャレンジ</option>
-              <option value="super">SUPER(1→MAX Lv.)</option>
-              <option value="special">SPECIAL(個別設定)</option>
-              <option value="strong">STRONG(Min-Max random)</option>
-            </select>
-          </label>
           <label>MAXレベル選択：
             <select id="l13-base"></select>
-          </label>
-           <label>STRONG最小：
-            <select id="strong-min"></select>
           </label>
           <label>開始回：
             <select id="start-from"></select>
           </label>
 
-          <!-- ★ v06: STRONGの最小Lv -->
-         
-
           <button id="reset-count" class="btn">回数を1回目に戻す</button>
         </div>
 
+        <section class="study-guide" aria-labelledby="study-guide-title">
+          <h3 id="study-guide-title">出題・復習ルール</h3>
+          <h4>1. きょうのチャレンジ（Home）</h4>
+          <p>MAXレベルを基準に、はじめに基準レベルを練習し、次に既習レベルをさかのぼって復習します。1回＝その回の問題セットを最後まで解くことです。</p>
+          <table class="study-rule-table"><thead><tr><th>回</th><th>問題レベル</th><th>マス表示</th></tr></thead><tbody>
+          <tr><td>1</td><td>基準レベル</td><td>丸あり</td></tr><tr><td>2</td><td>基準レベル</td><td>丸あり→約1.8秒で消える*</td></tr><tr><td>3</td><td>基準レベル</td><td>空マスのみ</td></tr><tr><td>4</td><td>1つ下</td><td>丸あり</td></tr><tr><td>5・6</td><td>1つ下</td><td>マスなし</td></tr><tr><td>7以降</td><td>2つ下から毎回1つ下へ</td><td>マスなし</td></tr>
+          </tbody></table>
+          <p class="study-note">* 引く数が0の場合、現在の実装では丸が自動消去されません。丸ありでは引く分が光って消えます。11以上の被減数では最初の10個をオレンジ枠で示します。</p>
+          <p><strong>例：MAX Lv12</strong><br>1〜3回目 Lv12 → 4〜6回目 Lv11 → 7回目 Lv10-2 → 8回目 Lv10-1 → 9回目 Lv9 → 以降、順に下がります。Lv1-1をクリアすると復習完了の演出が出て、次は基準レベルの1回目に戻ります。</p>
+          <p>レベル順：1-1 → 1-2 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10-1 → 10-2 → 11 → 12 → 13 → 14。</p>
+          <p>日付が変わると当日の回数・進行位置はリセットされ、保存した開始回設定から始まります。MAXレベル・開始回を変更すると進行位置がリセットされ、当日のクリア数も考慮されます。「回数を1回目に戻す」は当日の回数と開始回を1回目に戻します。開始回を含む通算表示回数が10の倍数で10円ゲット演出が出ます。</p>
+          <h4>2. レベル別練習（Levels）</h4>
+          <p>選択した1レベルだけを練習します。マス表示ON/OFFを選べます。通常チャレンジの回数・進行には影響しません。各回の問題リストはシャッフルし、原則全問出題します。</p>
+          <table class="study-rule-table"><thead><tr><th>例外レベル</th><th>1回の出題数</th></tr></thead><tbody><tr><td>Lv3</td><td>ランダム5問</td></tr><tr><td>Lv9</td><td>ランダム6問</td></tr><tr><td>Lv11</td><td>ランダム4問</td></tr></tbody></table>
+          <p class="study-note">この抽出ルールはチャレンジ・レベル別の両方に適用されます。登録問題が指定数より少なければ全問です。抽出は各回独立で、未出題問題を優先する仕組みではありません。</p>
+          <h4>3. 間違えた問題の復習（両方共通）</h4>
+          <div class="study-flow"><span>不正解</span><b>→</b><span>同じ問題・丸あり</span><b>→</b><span>同じ問題・マスなし</span><b>→</b><span>次の問題</span></div>
+          <p>丸ありで正解するまで同じ問題を繰り返し、次にマスなしで正解できれば次へ進みます。マスなしで再び間違えたら丸ありからやり直します。誤答数で強制終了しません。MISTAKESには直近30件の誤答を保存します。翌日以降に誤答だけを自動抽出する仕組みはありません。</p>
+          <h4>4. タイム・クリア判定</h4>
+          <p>問題表示から正解までの時間を計測し、その平均を出します。誤答後の丸あり練習のタイムは除外し、最後のマスなし正解のタイムを採用します。全問を解き終えるとクリアとなり、星の数に関係なくチャレンジは次の回へ進みます。</p>
+          <table class="study-rule-table"><thead><tr><th>評価</th><th>平均タイム</th></tr></thead><tbody><tr><td>★★★</td><td>2.70秒以下</td></tr><tr><td>★★</td><td>3.30秒以下（★3を除く）</td></tr><tr><td>★</td><td>3.80秒以下（★2以上を除く）</td></tr><tr><td>☆</td><td>3.80秒超</td></tr></tbody></table>
+          <p>Recordsにはチャレンジの完了記録（直近300件）を保存します。個別練習のクリア結果はその場で表示しますが、Recordsには追加しません。</p>
+        </section>
+
+        <h3 class="study-editor-title">問題リストの編集</h3>
         <div class="row" style="margin-top:8px">
           <label>レベル：<select id="edit-level"></select></label>
         </div>
@@ -202,17 +213,6 @@
           <span class="sm muted right">このレベルの問題数：<span id="edit-count">0</span></span>
         </div>
 
-        <!-- SPECIAL モード設定 -->
-        <div id="special-config" class="special-config">
-          <h3 class="special-title">SPECIAL MODE</h3>
-          <p class="special-note sm">
-            ⭐︎
-          </p>
-          <div class="special-rows"></div>
-          <div class="row" style="margin-top:8px">
-            <button class="btn" id="special-save">SPECIAL設定を保存</button>
-          </div>
-        </div>
       </section>
       <section id="page-sync" class="card hidden">
         <h2 class="page-title">ログイン・同期</h2>
@@ -295,6 +295,6 @@
     </div>
   </div>
 </div>
-  <script src="script.js?v=ten-frame-1"></script>
+  <script src="script.js?v=learning-rules-1"></script>
 </body>
 </html>

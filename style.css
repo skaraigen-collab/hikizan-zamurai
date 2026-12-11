@@ -348,11 +348,7 @@ body.is-home{
 .editor-controls select,
 #edit-level,
 #l13-base,
-#start-from,
-#challenge-mode,
-#strong-min,
-.special-lv,
-.special-mask{
+#start-from{
   border-radius:999px;
   border:2px solid #111827;
   background:#ffffff;
@@ -360,39 +356,6 @@ body.is-home{
   font-size:12px;
   font-weight:700;
   font-family:"Nunito",system-ui,-apple-system,"Noto Sans JP",sans-serif;
-}
-
-/* SPECIAL 設定用 */
-.special-config{
-  margin-top:16px;
-  padding:12px;
-  border-radius:12px;
-  background:#fff7e6;
-}
-.special-title{
-  margin:0 0 6px;
-  font-size:16px;
-  font-weight:900;
-  letter-spacing:0.12em;
-  color:#f97316;
-}
-.special-note{
-  margin:0 0 8px;
-}
-.special-rows{
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-}
-.special-row{
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-.special-row-label{
-  width:60px;
-  font-size:12px;
-  font-weight:800;
 }
 
 /* rope-line （5のかたまり用） */
@@ -1115,3 +1078,16 @@ body.is-home{
   z-index:3;
   pointer-events:none;
 }
+
+/* Settings: learning rules */
+.study-guide{margin:18px 0 24px;padding:15px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;color:#17283b;font-size:14px;line-height:1.65;overflow-wrap:anywhere;}
+.study-guide h3{font-size:19px;margin:0 0 12px;}
+.study-guide h4{font-size:15px;margin:20px 0 8px;padding-bottom:5px;border-bottom:1px solid #e2e8f0;}
+.study-guide p{margin:8px 0 12px;}
+.study-guide .study-note{font-size:12px;color:#475569;}
+.study-rule-table{width:100%;border-collapse:collapse;font-size:13px;margin:9px 0 12px;table-layout:auto;}
+.study-rule-table th,.study-rule-table td{border:1px solid #dbe3ec;padding:7px 6px;text-align:left;vertical-align:top;}
+.study-rule-table th{background:#f1f5f9;}
+.study-flow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px;}
+.study-flow span{padding:5px 7px;border:1px solid #fed7aa;border-radius:6px;background:#fff7ed;}
+.study-editor-title{font-size:16px;margin:12px 0;}

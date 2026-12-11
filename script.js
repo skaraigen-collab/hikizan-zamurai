@@ -3,7 +3,6 @@ const MAX_LEVEL = 15;
 const SUB_MAX_LV = 14;
 const STAR_THRESH = { three: 2.7, two: 3.3, one: 3.8 };
 const LV12_RANDOM_MARK = "__RANDOM_100x10__";
-const SPECIAL_MAX_ROUNDS = 10;
 const CHALLENGE_LEVEL_KEYS = [
   '1-1','1-2','2','3','4','5','6','7','8','9',
   '10-1','10-2','11','12','13','14'
@@ -28,16 +27,11 @@ const KEY_L13_STAGE    = 'mz_l13_stage_v1';
 const KEY_STARTFROM    = 'mz_l13_startFrom_v1';
 const KEY_LOGS         = 'mz_challenge_logs_v1';
 const KEY_LEVEL_DOTS   = 'mz_levelDotsOn_v1';
-const KEY_CH_MODE      = 'mz_ch_mode_v1';
-const KEY_SUPER_STAGE  = 'mz_super_stage_v1';
-const KEY_SPECIAL_PLAN = 'mz_special_plan_v1';
-const KEY_SPECIAL_STAGE= 'mz_special_stage_v1';
-const KEY_STRONG_STATE = 'mz_strong_state_v1';
-const KEY_STRONG_MIN   = 'mz_strong_min_v1';    // ★ v06: STRONG最小Lv
-const KEY_STRONG_RUNS  = 'mz_strong_runs_v1';   // ★ v06: STRONG回数(10回ボーナス用)
+// 廃止モードの旧保存項目は同期互換性のためだけに保持（学習には使用しない）。
+const LEGACY_MODE_KEYS=['mz_ch_mode_v1','mz_super_stage_v1','mz_special_plan_v1','mz_special_stage_v1','mz_strong_state_v1','mz_strong_min_v1','mz_strong_runs_v1'];
 
 /* ===== Account-isolated learning storage and revision-checked sync ===== */
-const SYNC_KEYS=[KEY_LEVEL,KEY_SUB_LEVEL,KEY_SUB_LEVEL_10,KEY_ORIENT,KEY_WRONG,KEY_L13_BASE,KEY_L13_TODAY,KEY_L13_STAGE,KEY_STARTFROM,KEY_LOGS,KEY_LEVEL_DOTS,KEY_CH_MODE,KEY_SUPER_STAGE,KEY_SPECIAL_PLAN,KEY_SPECIAL_STAGE,KEY_STRONG_STATE,KEY_STRONG_MIN,KEY_STRONG_RUNS,...Array.from({length:MAX_LEVEL},(_,i)=>KEY_LIST_PREFIX+(i+1)),...['1-1','1-2','10-1','10-2'].map(x=>KEY_LIST_PREFIX+x)];
+const SYNC_KEYS=[KEY_LEVEL,KEY_SUB_LEVEL,KEY_SUB_LEVEL_10,KEY_ORIENT,KEY_WRONG,KEY_L13_BASE,KEY_L13_TODAY,KEY_L13_STAGE,KEY_STARTFROM,KEY_LOGS,KEY_LEVEL_DOTS,...LEGACY_MODE_KEYS,...Array.from({length:MAX_LEVEL},(_,i)=>KEY_LIST_PREFIX+(i+1)),...['1-1','1-2','10-1','10-2'].map(x=>KEY_LIST_PREFIX+x)];
 const SYNC_KEY_SET=new Set(SYNC_KEYS), APP_ID='hikizan-zamurai', SYNC_PREFIX=APP_ID+':cloud:', GUEST_PREFIX=APP_ID+':guest:';
 const syncConfig={apiKey:"AIzaSyClX1vzLw0IwXLQdPqXutwUf2LRWK9khyU",authDomain:"learning-games-52903.firebaseapp.com",projectId:"learning-games-52903",storageBucket:"learning-games-52903.firebasestorage.app",messagingSenderId:"549307980261",appId:"1:549307980261:web:ce91736f108649539df70c"};
 let syncSDK=null,syncAuth=null,syncDB=null,syncAccount=null,syncReady=false,syncAction=false,syncTimer=0,quizEpoch=0;
@@ -140,10 +134,7 @@ let state = {
   jpVoice: null,
   levelDotsOn: true,
 
-  challengeMode: 'normal',   // normal / super / special / strong
   lastFlowKind: 'challenge',
-  specialPlan: [],
-strongMin: '1-1',          // ★ v06
 retryPhase: null           // null / 'dots' / 'none'
 };
 
@@ -159,35 +150,8 @@ function normalizeChallengeMaxKey(value){
   if(s==='10') return '10-2';
   return '12';
 }
-function normalizeChallengeMinKey(value){
-  const s=String(value ?? '1-1');
-  if(CHALLENGE_LEVEL_KEYS.includes(s)) return s;
-  if(s==='1') return '1-1';
-  if(s==='10') return '10-1';
-  return '1-1';
-}
-function normalizeProblemLevelKey(value, fallback='12'){
-  const s=String(value ?? fallback);
-  if(CHALLENGE_LEVEL_KEYS.includes(s) || s==='1' || s==='10') return s;
-  return String(fallback);
-}
-function challengeLevelIndex(value, kind='max'){
-  const key = kind==='min'
-    ? normalizeChallengeMinKey(value)
-    : normalizeChallengeMaxKey(value);
-  return CHALLENGE_LEVEL_KEYS.indexOf(key);
-}
-function challengeLevelsThrough(maxLevel){
-  const maxIdx = challengeLevelIndex(maxLevel,'max');
-  return CHALLENGE_LEVEL_KEYS.slice(0,maxIdx+1);
-}
-function challengeLevelRange(minLevel,maxLevel){
-  const maxIdx = challengeLevelIndex(maxLevel,'max');
-  const minIdx = Math.min(challengeLevelIndex(minLevel,'min'),maxIdx);
-  return CHALLENGE_LEVEL_KEYS.slice(minIdx,maxIdx+1);
-}
 function challengeLevelBefore(baseLevel,steps){
-  const idx = challengeLevelIndex(baseLevel,'max');
+  const idx = CHALLENGE_LEVEL_KEYS.indexOf(normalizeChallengeMaxKey(baseLevel));
   return CHALLENGE_LEVEL_KEYS[Math.max(0,idx-Math.max(0,steps|0))];
 }
 function canonKey(a,b){ return (a<=b)?`${a}+${b}`:`${b}+${a}`; }
@@ -453,101 +417,6 @@ function loadLevelDotsOn(){
 }
 function saveLevelDotsOn(flag){
   try{ learningStorage.setItem(KEY_LEVEL_DOTS, flag?'1':'0'); }catch{}
-}
-
-/* チャレンジモード */
-function loadChallengeMode(){
-  try{
-    const m = learningStorage.getItem(KEY_CH_MODE);
-    return (m==='normal' || m==='super' || m==='special' || m==='strong') ? m : 'normal';
-  }catch{
-    return 'normal';
-  }
-}
-function saveChallengeMode(m){
-  try{ learningStorage.setItem(KEY_CH_MODE, m); }catch{}
-}
-
-/* SUPER 用ステージ */
-function getSuperStage(){
-  try{
-    return parseInt(learningStorage.getItem(KEY_SUPER_STAGE)||'0',10) || 0;
-  }catch{
-    return 0;
-  }
-}
-function setSuperStage(n){
-  try{
-    learningStorage.setItem(KEY_SUPER_STAGE, String(Math.max(0,n|0)));
-  }catch{}
-}
-
-/* SPECIAL 設定 */
-function loadSpecialPlan(){
-  try{
-    const raw = learningStorage.getItem(KEY_SPECIAL_PLAN);
-    const a = raw ? JSON.parse(raw) : [];
-    return Array.isArray(a)? a : [];
-  }catch{
-    return [];
-  }
-}
-function saveSpecialPlan(plan){
-  try{
-    learningStorage.setItem(KEY_SPECIAL_PLAN, JSON.stringify(plan||[]));
-  }catch{}
-}
-function getSpecialStage(){
-  try{
-    return parseInt(learningStorage.getItem(KEY_SPECIAL_STAGE)||'0',10) || 0;
-  }catch{
-    return 0;
-  }
-}
-function setSpecialStage(n){
-  try{
-    learningStorage.setItem(KEY_SPECIAL_STAGE, String(Math.max(0,n|0)));
-  }catch{}
-}
-
-/* STRONG 状態（phase & 消化済み canonical key） */
-function loadStrongState(){
-  try{
-    const raw = learningStorage.getItem(KEY_STRONG_STATE);
-    if(!raw) return { phase:0, done:{} };
-    const obj = JSON.parse(raw);
-    return {
-      phase: obj && typeof obj.phase==='number' ? obj.phase : 0,
-      done:  (obj && typeof obj.done==='object' && obj.done) ? obj.done : {}
-    };
-  }catch{
-    return { phase:0, done:{} };
-  }
-}
-function saveStrongState(st){
-  try{
-    learningStorage.setItem(KEY_STRONG_STATE, JSON.stringify(st||{phase:0,done:{}}));
-  }catch{}
-}
-
-/* ★ v06: STRONG最小Lv */
-function loadStrongMin(){
-  try{
-    return normalizeChallengeMinKey(learningStorage.getItem(KEY_STRONG_MIN)||'1-1');
-  }catch{
-    return '1-1';
-  }
-}
-function saveStrongMin(levelKey){
-  try{ learningStorage.setItem(KEY_STRONG_MIN, normalizeChallengeMinKey(levelKey)); }catch{}
-}
-
-/* ★ v06: STRONG回数 */
-function getStrongRuns(){
-  try{ return parseInt(learningStorage.getItem(KEY_STRONG_RUNS)||'0',10) || 0; }catch{ return 0; }
-}
-function setStrongRuns(n){
-  try{ learningStorage.setItem(KEY_STRONG_RUNS, String(Math.max(0,n|0))); }catch{}
 }
 
 /* ===== デフォルト問題（ひき算）===== */
@@ -1289,28 +1158,6 @@ function inferProblemLevelForAttempt(baseLv, attempt){
   return challengeLevelBefore(baseKey,attempt-5);
 }
 
-/* ===== STRONG 用プール（v06: minLv〜maxLv） ===== */
-function collectStrongPool(minLv, maxLv){
-  const map = new Map(); // key: "a-b"
-  challengeLevelRange(minLv,maxLv).forEach(lv=>{
-    const list = getList(lv);
-    list.forEach(s=>{
-      const m = String(s).trim().match(/^(\d+)\s*-\s*(\d+)$/);
-      if(!m) return;
-      const a = parseInt(m[1],10);
-      const b = parseInt(m[2],10);
-      const key = `${a}-${b}`;
-      if(!map.has(key)) map.set(key, { a, b, lv });
-    });
-  });
-  return Array.from(map.entries()).map(([key,info])=>({
-    key,
-    a: info.a,
-    b: info.b,
-    lv: info.lv
-  }));
-}
-                  
 /* ===== 進行 ===== */
 let qToken = 0;
 
@@ -1477,7 +1324,6 @@ async function startFlow(kind){ // 'normal' | 'challenge'
 state.retryPhase = null;
 
   const btnStart=document.getElementById('btn-start');
-  const btnCh=document.getElementById('btn-challenge');
   const btnLv=document.getElementById('btn-start-level');
   if(kind==='normal' && btnLv) btnLv.setAttribute('disabled','');
   if(kind==='challenge' && btnStart) btnStart.setAttribute('disabled','');
@@ -1495,25 +1341,12 @@ state.retryPhase = null;
     document.getElementById('exprL').textContent='';
     document.getElementById('answerInline').textContent='';
 
-    if(kind==='challenge'){
-      const mode = state.challengeMode || 'normal';
-      if(mode === 'super'){
-        startQuizSuper();
-      }else if(mode === 'special'){
-        startQuizSpecial();
-      }else if(mode === 'strong'){
-        startQuizStrong();
-      }else{
-        startQuizChallenge();
-      }
-    }else{
-      startQuiz();
-    }
+    if(kind==='challenge') startQuizChallenge();
+    else startQuiz();
 
     setTimeout(()=>{ if(startEpoch===quizEpoch)state.starting=false; }, 1200);
   } finally {
     if(btnStart) btnStart.removeAttribute('disabled');
-    if(btnCh) btnCh.removeAttribute('disabled');
     if(btnLv) btnLv.removeAttribute('disabled');
   }
 }
@@ -1575,166 +1408,6 @@ function startQuizChallenge(){
   countdownRun(nextQuestion);
 }
 
-/* SUPERモード */
-function startQuizSuper(){
-  cancelSpeech();
-  const baseLv = normalizeChallengeMaxKey(state.l13Base||'12');
-  const levels = challengeLevelsThrough(baseLv);
-  const stage = getSuperStage();
-  const problemLv = levels[stage % levels.length] || '1-1';
-
-  const list = getList(problemLv);
-  const baseQs = makeSessionQuestions(list, problemLv);
-
-  state.questions = baseQs.map(q=>({
-    ...q,
-    showMode:'none',
-    rightFlash:null,
-    problemLv
-  }));
-  state.idx=-1;
-  state.wrongCnt=0;
-  state.input='';
-  state.current=null;
-  state.times=[];
-  state.qStart=0;
-  state.inGame=true;
-  state.sessionMeta={
-    isChallenge:true,
-    mode:'super',
-    baseLv,
-    stage,
-    problemLv
-  };
-  countdownRun(nextQuestion);
-}
-
-/* SPECIAL モード */
-function startQuizSpecial(){
-  cancelSpeech();
-  const baseLv = normalizeChallengeMaxKey(state.l13Base||'12');
-  const plan = (state.specialPlan || []).filter(p=>p && p.lv);
-  const active = plan.length ? plan : [{lv:baseLv, mask:'dots'}];
-  const stage = getSpecialStage();
-  const idx = stage % active.length;
-  const conf = active[idx] || {lv:baseLv, mask:'dots'};
-
-  const lv = normalizeProblemLevelKey(conf.lv || baseLv,baseLv);
-  const list = getList(lv);
-  const baseQs = makeSessionQuestions(list, lv);
-
-  const mask = conf.mask || 'dots';
-  const showMode = (mask === 'dots') ? 'both' : 'none';
-
-  state.questions = baseQs.map(q=>({
-    ...q,
-    showMode,
-    rightFlash:null,
-    problemLv:lv
-  }));
-  state.idx=-1;
-  state.wrongCnt=0;
-  state.input='';
-  state.current=null;
-  state.times=[];
-  state.qStart=0;
-  state.inGame=true;
-  state.sessionMeta={
-    isChallenge:true,
-    mode:'special',
-    baseLv,
-    stage,
-    problemLv: lv,
-    mask: showMode
-  };
-  countdownRun(nextQuestion);
-}
-
-/* STRONG モード（v06: minLv〜baseLv） */
-function startQuizStrong(){
-  cancelSpeech();
-
-  const baseLv = normalizeChallengeMaxKey(state.l13Base||'12');
-  const maxIdx = challengeLevelIndex(baseLv,'max');
-  const rawMin = normalizeChallengeMinKey(state.strongMin||'1-1');
-  const minLv  = CHALLENGE_LEVEL_KEYS[
-    Math.min(challengeLevelIndex(rawMin,'min'),maxIdx)
-  ];
-
-  const pool = collectStrongPool(minLv, baseLv);
-  if(!pool.length){
-    alert('STRONG用の問題がありません');
-    startQuizChallenge();
-    return;
-  }
-
- let strongState = loadStrongState();
-const phase = 0;
-
-  const done = strongState.done || {};
-let candidates = pool.filter(p => !done[p.key]);
-
-  if(!candidates.length){
-strongState = { phase: 0, done:{} };
-    candidates = pool.slice();
-  }
-
-  shuffle(candidates);
-  const pick = candidates.slice(0,6);
-
-pick.forEach(p => { strongState.done[p.key] = true; });
-  saveStrongState(strongState);
-
-  const coreQs = pick.map(p=>{
- const a = p.a;
-const b = p.b;
-    return {
-      a,
-      b,
-     ans: a-b,
-      txt: `${a} − ${b}`,
-      pattern: getSubPatternForLevel(p.lv),
-      showMode:'none',
-      rightFlash:null,
-      problemLv:p.lv
-    };
-  });
-
-  const wrongQs=[];
-  (state.wrong || []).slice(0,2).forEach(w=>{
-const m = String(w.q||'').match(/^(\d+)\s*-\s*(\d+)$/);
-    if(!m) return;
-    const a = parseInt(m[1],10);
-    const b = parseInt(m[2],10);    wrongQs.push({
-      a,b,
-      ans:a-b,
-     txt:`${a} − ${b}`,
-      pattern: getSubPatternForLevel(null),
-      showMode:'none',
-      rightFlash:null,
-      problemLv:null
-    });
-  });
-
-  state.questions = wrongQs.concat(coreQs);
-  state.idx=-1;
-  state.wrongCnt=0;
-  state.input='';
-  state.current=null;
-  state.times=[];
-  state.qStart=0;
-  state.inGame=true;
-  state.sessionMeta={
-    isChallenge:true,
-    mode:'strong',
-    baseLv,
-    minLv,
-    phase,
-    problemLv:null
-  };
-  countdownRun(nextQuestion);
-}
-
 function stopQuiz(){
   cancelSpeech();
   state.inGame=false;
@@ -1785,35 +1458,7 @@ function setStarCount(count){
 }
 /* ===== 復習完了（1周目完了）判定 ===== */
 function shouldShowReviewComplete(meta){
-  if(!meta || !meta.isChallenge) return false;
-
-  // 今日のチャレンジ：最初のサブレベル1-1をクリアしたら
-  if(meta.mode === 'normal'){
-    return (String(meta.problemLv) === '1-1');
-  }
-
-  // SUPER：Max(=baseLv) をクリアしたら（次が1に戻る前）
-  if(meta.mode === 'super'){
-    return (meta.problemLv === meta.baseLv);
-  }
-
-  // STRONG：苦手対策モードが終わったら（=1セッション終了時）
-  if(meta.mode === 'strong'){
-    return true;
-  }
-
-  // SPECIAL：設定したレベルを全部やり切ったら（次が先頭に戻る前）
-  if(meta.mode === 'special'){
-    const baseLv = normalizeChallengeMaxKey(meta.baseLv || state.l13Base || '12');
-    const plan = (state.specialPlan || []).filter(p=>p && p.lv);
-    const active = plan.length ? plan : [{lv:baseLv, mask:'dots'}];
-    const len = active.length || 1;
-    if(len <= 1) return false;   // ★ 1件だけなら毎回出るのを抑止
-    const idx = (meta.stage || 0) % len;
-    return (idx === len - 1);
-  }
-
-  return false;
+  return !!meta?.isChallenge && String(meta.problemLv)==='1-1';
 }
 
 /* 次の問題 */
@@ -1838,61 +1483,7 @@ const shouldShowReview = shouldShowReviewComplete(meta);
       await speakJa('１０かい クリア！ １０えん ゲット！！', 1.05);
     };
 
-    if(meta.mode === 'super'){
-      const run = (meta.stage||0) + 1;
-      setSuperStage((meta.stage||0)+1);
-      const d = new Date();
-      const starsTxt=document.getElementById('star-line').textContent;
-      const stars=(starsTxt.match(/★/g)||[]).length;
-      pushLog({
-        dateStr: fmtDateJP_mmdd(d),
-        ordinal: null,
-        baseLv: meta.baseLv || null,
-        problemLv: meta.problemLv || null,
-        mask: 'なし',
-        stars,
-        avgTime: avg,
-        wrongs: []
-      });
-      if(run % 10 === 0) (async()=>{ await bonusVoice(); })();
-
-    }else if(meta.mode === 'special'){
-      const run = (meta.stage||0) + 1;
-      setSpecialStage((meta.stage||0)+1);
-      const d = new Date();
-      const starsTxt=document.getElementById('star-line').textContent;
-      const stars=(starsTxt.match(/★/g)||[]).length;
-      pushLog({
-        dateStr: fmtDateJP_mmdd(d),
-        ordinal: null,
-        baseLv: meta.baseLv || null,
-        problemLv: meta.problemLv || null,
-        mask: modeLabelForLog(meta.mask || 'both', null),
-        stars,
-        avgTime: avg,
-        wrongs: []
-      });
-      if(run % 10 === 0) (async()=>{ await bonusVoice(); })();
-
-    }else if(meta.mode === 'strong'){
-      const run = getStrongRuns() + 1;
-      setStrongRuns(run);
-      const d = new Date();
-      const starsTxt=document.getElementById('star-line').textContent;
-      const stars=(starsTxt.match(/★/g)||[]).length;
-      pushLog({
-        dateStr: fmtDateJP_mmdd(d),
-        ordinal: null,
-        baseLv: meta.baseLv || null,
-        problemLv: null,
-        mask: 'なし(STRONG)',
-        stars,
-        avgTime: avg,
-        wrongs: []
-      });
-      if(run % 10 === 0) (async()=>{ await bonusVoice(); })();
-
-    }else if(meta.isChallenge){
+    if(meta.isChallenge){
       // きょうのチャレンジ
 const ord = incTodayCount(); // 実施回数(1,2,3...)
 const uiOrd = ord + (getStartFrom() - 1); // 表示回数(startFrom込み)
@@ -2104,10 +1695,8 @@ function showPerformance(avg){
   if(roundEl){
     const meta = state.sessionMeta || {};
     let roundTxt = '';
-    if(meta.mode === 'super') roundTxt = `${(meta.stage||0)+1}かいめ`;
-    else if(meta.mode === 'special') roundTxt = `${(meta.stage||0)+1}かいめ`;
-    else if(meta.mode === 'strong') roundTxt = `${getStrongRuns()+1}かいめ`;
-else if(meta.isChallenge) roundTxt = `${peekTodayCount()+getStartFrom()}かいめ`;    roundEl.textContent = roundTxt;
+    if(meta.isChallenge) roundTxt = `${peekTodayCount()+getStartFrom()}かいめ`;
+    roundEl.textContent = roundTxt;
   }
 
   const overlay = document.getElementById('clearOverlay');
@@ -2220,44 +1809,7 @@ function renderHome(){
   const countEl = document.getElementById('home-count');
   if(!lvEl || !nextEl || !countEl) return;
 
-  const mode   = state.challengeMode || 'normal';
   const baseLv = normalizeChallengeMaxKey(state.l13Base||'12');
-
-  if(mode === 'super'){
-    const levels = challengeLevelsThrough(baseLv);
-    const stage = getSuperStage();
-    const step  = levels[stage % levels.length] || '1-1';
-    lvEl.textContent    = 'SUPER';
-    nextEl.innerHTML    = `<br>LEVEL ${step} マス：なし`;
-    countEl.textContent = `${stage+1}かいめ`;
-    return;
-  }
-
-  if(mode === 'special'){
-    const plan = state.specialPlan || [];
-    const active = plan.filter(p=>p && p.lv);
-    const stage = getSpecialStage();
-    const idx = active.length ? (stage % active.length) : 0;
-    const conf = active[idx] || {lv:baseLv, mask:'dots'};
-    const lv = conf.lv || baseLv;
-    const maskLabel = conf.mask === 'none' ? 'なし' : 'あり';
-    lvEl.textContent    = 'SPECIAL';
-    nextEl.innerHTML    = `<br>LEVEL ${lv} マス:${maskLabel}`;
-    countEl.textContent = `${stage+1}かいめ`;
-    return;
-  }
-
-  if(mode === 'strong'){
-    const maxIdx = challengeLevelIndex(baseLv,'max');
-    const rawMin = normalizeChallengeMinKey(state.strongMin||'1-1');
-    const minLv = CHALLENGE_LEVEL_KEYS[
-      Math.min(challengeLevelIndex(rawMin,'min'),maxIdx)
-    ];
-    lvEl.textContent    = 'STRONG';
-    nextEl.innerHTML    = `<br>LEVEL ${minLv}〜${baseLv}<br>マス：なし（にがて優先）`;
-    countEl.textContent = `${getStrongRuns()+1}かいめ`;
-    return;
-  }
 
   // 通常チャレンジ表示
   const fallbackStage = Math.max(getStartFrom(), peekTodayCount()+1);
@@ -2483,26 +2035,8 @@ function renderEditor(){
     baseSel.onchange=()=>{
       state.l13Base=normalizeChallengeMaxKey(baseSel.value);
       learningStorage.setItem(KEY_L13_BASE, state.l13Base);
-      const maxIdx=challengeLevelIndex(state.l13Base,'max');
-      if(challengeLevelIndex(state.strongMin,'min')>maxIdx){
-        state.strongMin=state.l13Base;
-        saveStrongMin(state.strongMin);
-      }
       setStage(0);
-      setSuperStage(0);
-      setSpecialStage(0);
-      saveStrongState({phase:0,done:{}});
       renderEditor();
-      renderHome();
-    };
-  }
-
-  const modeSel = document.getElementById('challenge-mode');
-  if(modeSel){
-    modeSel.value = state.challengeMode || 'normal';
-    modeSel.onchange = ()=>{
-      state.challengeMode = modeSel.value;
-      saveChallengeMode(state.challengeMode);
       renderHome();
     };
   }
@@ -2525,30 +2059,7 @@ function renderEditor(){
     };
   }
 
-  // ★ v06: STRONG最小Lvセレクト
-  const strongSel = document.getElementById('strong-min');
-  if(strongSel){
-    strongSel.innerHTML='';
-    challengeLevelsThrough(state.l13Base).forEach(levelKey=>{
-      const o=document.createElement('option');
-      o.value=levelKey;
-      o.textContent=`Lv${levelKey}`;
-      strongSel.appendChild(o);
-    });
-    const maxIdx=challengeLevelIndex(state.l13Base,'max');
-    const minIdx=Math.min(challengeLevelIndex(state.strongMin,'min'),maxIdx);
-    state.strongMin=CHALLENGE_LEVEL_KEYS[minIdx];
-    strongSel.value = state.strongMin;
-    strongSel.onchange=()=>{
-      state.strongMin = normalizeChallengeMinKey(strongSel.value);
-      saveStrongMin(state.strongMin);
-      saveStrongState({phase:0,done:{}});
-      renderHome();
-    };
-  }
-
   loadEditorView();
-  renderSpecialEditor();
 }
 
 function loadEditorView(){
@@ -2557,71 +2068,20 @@ function loadEditorView(){
   if(!ta) return;
 
   if(state.selLevel===15){
-    ta.value = `（「きょうのちゃれんじ」は基準レベル＋モードで決まります）\n現在の基準レベル：レベル${state.l13Base}\n今日の挑戦回数：${peekTodayCount()} 回\n開始回設定：${getStartFrom()}回目から\nモード：${state.challengeMode}`;
+    ta.value = `（「きょうのちゃれんじ」は基準レベルと開始回で決まります）\n現在の基準レベル：レベル${state.l13Base}\n今日の挑戦回数：${peekTodayCount()} 回\n開始回設定：${getStartFrom()}回目から`;
     ta.disabled=true;
     if(count) count.textContent='—';
   }else{
     ta.disabled=false;
     const list=getList(getSelectedLevelKey());
-    ta.value = isLv12Random(list)
-      ? '(レベル12：1+1〜10+10からランダム10問)\n※ 独自リストを入力して保存で上書き'
-      : list.join('\n');
-    if(count) count.textContent = isLv12Random(list)? '10' : String(list.length);
-  }
-}
-
-/* SPECIAL 編集 UI */
-function renderSpecialEditor(){
-  const wrap = document.querySelector('.special-rows');
-  if(!wrap) return;
-  wrap.innerHTML='';
-  const plan = state.specialPlan || [];
-
-  for(let i=0;i<SPECIAL_MAX_ROUNDS;i++){
-    const row = document.createElement('div');
-    row.className = 'special-row';
-
-    const label = document.createElement('span');
-    label.className = 'special-row-label';
-    label.textContent = `${i+1}回目`;
-
-    const lvSel = document.createElement('select');
-    lvSel.className = 'special-lv';
-    const optBlank = document.createElement('option');
-    optBlank.value = '';
-    optBlank.textContent = '-';
-    lvSel.appendChild(optBlank);
-    CHALLENGE_LEVEL_KEYS.forEach(levelKey=>{
-      const o=document.createElement('option');
-      o.value=levelKey;
-      o.textContent=`Lv${levelKey}`;
-      lvSel.appendChild(o);
-    });
-
-    const maskSel = document.createElement('select');
-    maskSel.className = 'special-mask';
-    [
-      {v:'dots', label:'マスあり'},
-      {v:'none', label:'マスなし'}
-    ].forEach(m=>{
-      const o=document.createElement('option');
-      o.value=m.v;
-      o.textContent=m.label;
-      maskSel.appendChild(o);
-    });
-
-    const conf = plan[i] || {};
-    if(conf.lv) lvSel.value = normalizeChallengeMaxKey(conf.lv);
-    if(conf.mask) maskSel.value = conf.mask;
-
-    row.append(label, lvSel, maskSel);
-    wrap.appendChild(row);
+    ta.value = list.join('\n');
+    if(count) count.textContent = String(list.length);
   }
 }
 
 function saveList(){
   if(state.selLevel===15){
-    alert('「きょうのちゃれんじ」は問題リストを編集しません（基準レベルとモードを選んでください）。');
+    alert('「きょうのちゃれんじ」は問題リストを編集しません（基準レベルを選んでください）。');
     return;
   }
   const ta=document.getElementById('editor');
@@ -2664,9 +2124,9 @@ try{
   state.l13Base='12';
 }
 state.levelDotsOn = loadLevelDotsOn();
-state.challengeMode = loadChallengeMode();
-state.specialPlan = loadSpecialPlan();
-state.strongMin = loadStrongMin();
+
+
+
 }
 
 reloadLearningState();
@@ -2744,10 +2204,6 @@ document.getElementById('reset-count')?.addEventListener(
     setTodayCount(0);
     setStartFrom(1);
     setStage(0);
-    setSuperStage(0);
-    setSpecialStage(0);
-    saveStrongState({phase:0,done:{}});
-    setStrongRuns(0);
     renderHome();
   },
   { passive: true }
@@ -2798,30 +2254,6 @@ document.getElementById('copy-logs')?.addEventListener(
     }
   },
   { passive: true }
-);
-
-/* SPECIAL 保存ボタン */
-document.getElementById('special-save')?.addEventListener(
-  'click',
-  () => {
-    const rows = document.querySelectorAll('.special-row');
-    const newPlan = [];
-    rows.forEach((row,idx)=>{
-      const lvSel = row.querySelector('.special-lv');
-      const maskSel = row.querySelector('.special-mask');
-      if(!lvSel || !maskSel) return;
-      if(!lvSel.value) return;
-      newPlan[idx] = {
-        lv: normalizeProblemLevelKey(lvSel.value,state.l13Base),
-        mask: (maskSel.value === 'none') ? 'none' : 'dots'
-      };
-    });
-    state.specialPlan = newPlan;
-    saveSpecialPlan(newPlan);
-    alert('SPECIALモードを保存しました');
-    renderHome();
-  },
-  { passive:true }
 );
 
 /* 10円ゲット OK / 背景タップで閉じる */
