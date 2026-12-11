@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>引き算侍 音声セッション診断</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#17283b;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}main{max-width:660px;margin:auto;padding:18px 14px 50px}h1{font-size:23px;margin:0 0 6px}h2{font-size:17px;margin:0 0 10px}p{margin:6px 0 12px}.card{background:white;border:1px solid #d8e0e8;border-radius:15px;padding:15px;margin:12px 0}.small{font-size:13px;color:#526579}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}button,select,input{font:inherit}button{min-height:46px;border:1px solid #bacbd8;border-radius:10px;background:#fff;color:#17283b;padding:9px 10px;font-weight:700;touch-action:manipulation;text-align:center}button.primary{background:#16576e;color:white;border-color:#16576e}button:disabled{opacity:.45}button.active{background:#e2f3f5;border-color:#147b8a}.mode{width:100%;text-align:left;margin:4px 0}.mode small{display:block;font-weight:400;color:inherit;font-size:12px}.status{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:#eff5f8;padding:11px;border-radius:9px;overflow-wrap:anywhere}#log{max-height:250px;overflow:auto;background:#132539;color:#d8e9f5;font:11px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border-radius:9px}#results{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}input[type=file]{width:100%;font-size:13px;margin:7px 0}a{color:#126b88}#controls{position:sticky;bottom:0;background:rgba(241,245,249,.96);padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:1}#copyFallback{width:100%;min-height:110px}#copyFallback[hidden]{display:none}
+</style></head>
+<body><main>
+<h1>引き算侍｜音声セッション診断</h1><p class="small">診断専用 v1.1 ・本体と学習記録は変更しません。Safariで開いてください。音量を小さめにしてから試してください。</p>
+<section class="card"><h2>① 音声セッションを選ぶ</h2>
+<p class="small">消音モードを解除し、他の音楽アプリを止めてから試してください。最初はB（外部BGM＋読み上げ）のままで、設定だけ変えます。</p>
+<div class="grid">
+<button data-session="auto">auto<br><small>前回の対照条件</small></button>
+<button data-session="playback">playback<br><small>音楽再生</small></button>
+<button data-session="ambient">ambient<br><small>他の音声と混合</small></button>
+<button data-session="transient">transient<br><small>短い音声</small></button>
+</div>
+<p id="session-choice" class="status">選択：ambient</p>
+<p class="small">設定の反映を確認してから再生します。途中で設定を変えたり、自動復帰したりしません。マイクへのアクセスは行いません。</p>
+</section>
+<details class="card"><summary>音源・再生方式を変更する（任意・既定はB）</summary>
+<h2>比較条件を選ぶ</h2>
+<button class="mode" data-mode="A">A｜外部BGMだけ<small>現行のHTML Audio、読み上げなし</small></button>
+<button class="mode" data-mode="B">B｜外部BGM＋読み上げ<small>現行方式のうち、音声合成との干渉を確認</small></button>
+<button class="mode" data-mode="C">C｜端末内 / GitHub音源＋読み上げ<small>HTML Audio、外部通信を切り離して比較</small></button>
+<button class="mode" data-mode="D">D｜Web AudioのBGM＋読み上げ<small>同じCの音源をWeb Audioで鳴らす</small></button>
+<button class="mode" data-mode="E">E｜Web AudioのBGM＋音声ファイル<small>Speech Synthesisなし、音声またはテスト音で混合再生</small></button>
+<button class="mode" data-mode="F">F｜現行方式の再現<small>外部BGM＋外部正解音＋電子音＋読み上げ</small></button>
+<p class="small">まずAとBで十分です。音源を変えるときはC・D・Eを同じ音源で比較します。</p>
+<h2 style="margin-top:16px">C・D・E用の音源（任意）</h2>
+<p id="assetLabel" class="small">初期値：GitHub上の検証用テスト音（元の曲とは異なります）。</p>
+<button id="fetchTrack">元のBGMを端末内に読み込む</button>
+<p class="small">取得が失敗した場合は<a href="https://otologic.jp/free/bgm/game-fighting-gb02.html" target="_blank" rel="noopener">配布元</a>の「GB 格闘 B11-1（ステージ7）」MP3を選ぶか、下の検証用音のまま進めてください。</p>
+<label class="small">同じMP3をファイルから選択<input id="bgmFile" type="file" accept="audio/*,.mp3,.wav,.m4a"></label>
+<label class="small">Eの収録済み音声（任意・端末内のみ）<input id="voiceFile" type="file" accept="audio/*,.mp3,.wav,.m4a"></label>
+<p class="small">収録済み音声未選択の場合、Eは短いテスト音を使用します。端末内のファイルは外部に送信しません。</p></details>
+<section class="card"><h2>② テスト</h2>
+<p id="instruction">条件を選択してください。</p><div class="grid">
+<button id="start" class="primary" disabled>START（BGM）</button><button id="stop" disabled>停止</button>
+<button id="speak" disabled>読み上げ / 音声</button><button id="se" disabled>正解音（Fのみ）</button>
+</div><p class="small">BGMが聞こえたら「読み上げ / 音声」を2〜3回押してください。読み上げもBGMも聞こえるか確認し、下で判定します。次のセッション設定に切り替えて繰り返します。</p>
+<div id="status" class="status" role="status">未開始</div>
+</section>
+<section class="card"><h2>③ 聞こえ方を記録</h2><div class="grid"><button data-result="正常">正常に鳴った</button><button data-result="一時的に途切れた">一時的に途切れた</button><button data-result="BGMが止まった">BGMが止まった</button><button data-result="読み上げが鳴らない">読み上げが鳴らない</button><button data-result="最初からBGMが鳴らない">最初からBGMが鳴らない</button></div><p class="small">押すと現在の状態を記録し、テストを停止します。複数の条件を続けて試せます。</p><div id="results">結果なし</div></section>
+<section class="card"><h2>診断ログ</h2><p class="small">再生・停止・待機・エラー・音声合成・AudioContext・音声セッションの変化を記録。端末の状態をアプリ外に自動送信しません。</p><pre id="log">準備完了</pre><textarea id="copyFallback" hidden readonly></textarea><div class="grid"><button id="copy" class="primary">結果・ログをコピー</button><button id="clear">結果を消す</button></div></section>
+<p class="small">音源：<a href="https://otologic.jp/">OtoLogic</a>「GB 格闘 B11-1（ステージ7）」「Motion-Agility09-1」／<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。テスト用WAV・電子音はこのページで生成した検証信号です。</p>
+</main>
+<script>
+'use strict';
+const BGM='https://otologic.jp/sounds/bgm/pre/GB-Fighting-B11-1(Stage7).mp3';
+const SE='https://otologic.jp/sounds/se/pre2/Motion-Agility09-1.mp3';
+const TEST='./audio-diagnostic-tone.wav';
+const $=id=>document.getElementById(id);
+let mode='',run=null,serial=0,asset=TEST,assetKind='GitHub検証用WAV（別音源）',assetObject=null,voiceFile=null,fetchBusy=false,lines=[],results=[];
+let utterance=null,speechBusy=false,step=0,ctx=null,sessionType='ambient';
+const sessionTypes=['auto','playback','ambient','transient'];
+const AC=window.AudioContext||window.webkitAudioContext;
+const stamp=()=>new Date().toLocaleTimeString('ja-JP',{hour12:false})+'.'+String(Date.now()%1000).padStart(3,'0');
+function log(msg){lines.push(stamp()+' '+msg);if(lines.length>500)lines.shift();$('log').textContent=lines.join('\n');$('log').scrollTop=$('log').scrollHeight;}
+const configs={A:'外部BGMのみ',B:'外部BGM＋TTS',C:'HTML Audio：選択音源＋TTS',D:'Web Audio：選択音源＋TTS',E:'Web Audio：選択音源＋ファイル音声/検証音',F:'現行方式（外部BGM＋TTS＋正解音・電子音）'};
+function controls(){
+ $('start').disabled=!mode||!!run||fetchBusy;$('stop').disabled=!run;
+ $('speak').disabled=!run||run.mode==='A'||!run.ready||speechBusy;$('se').disabled=!run||run.mode!=='F'||!run.ready;
+ $('fetchTrack').disabled=!!run||fetchBusy;$('bgmFile').disabled=!!run||fetchBusy;$('voiceFile').disabled=!!run;
+ document.querySelectorAll('[data-result]').forEach(b=>b.disabled=!run);
+ document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+ document.querySelectorAll('[data-session]').forEach(b=>{b.disabled=!!run||fetchBusy;b.classList.toggle('active',b.dataset.session===sessionType);b.setAttribute('aria-pressed',String(b.dataset.session===sessionType));});
+ $('session-choice').textContent='選択：'+sessionType+' / 実際の設定：'+sessionInfo();
+}
+function sessionInfo(){try{const a=navigator.audioSession;return a?a.type+'/'+(a.state??'状態取得不可'):'非対応';}catch(e){return '取得不可';}}
+function applySession(type){if(!sessionTypes.includes(type))throw Error('不明な設定');const a=navigator.audioSession;if(!a)throw Error('Audio Session API 非対応');a.type=type;const actual=a.type;log('AudioSession 設定 requested='+type+' actual='+actual);if(actual!==type)throw Error('設定が反映されませんでした');return actual;}
+function details(r=run){
+ if(!r)return '停止中 / session='+sessionInfo();
+ let play;
+ if(r.media){const m=r.media;play='HTML Audio paused='+m.paused+' time='+m.currentTime.toFixed(2)+' ready='+m.readyState+' network='+m.networkState;}
+ else play='Web Audio '+(r.context?.state||'未作成')+' time='+(r.context?.currentTime||0).toFixed(2)+' source='+(r.source?'開始済み':'未開始');
+ return '条件 '+r.mode+' / '+r.label+' / 設定='+r.session+' (反映='+r.applied+')\n'+play+'\nTTS speaking='+!!window.speechSynthesis?.speaking+' pending='+!!window.speechSynthesis?.pending+' / AudioSession='+sessionInfo();
+}
+function refresh(){ $('status').textContent=details();controls(); }
+function release(r){
+ if(r.media){try{r.media.pause();r.media.removeAttribute('src');r.media.load();}catch(e){}}
+ if(r.se){try{r.se.pause();r.se.removeAttribute('src');r.se.load();}catch(e){}}
+ if(r.source){try{r.source.stop();r.source.disconnect();}catch(e){}}
+ for(const n of r.nodes||[]){try{n.stop();n.disconnect();}catch(e){}}
+ if(r.context&&r.context.state!=='closed'){r.context.close().catch(()=>{});}
+}
+function stop(){
+ const r=run;if(!r)return;
+ log('STOP / '+details(r).replace(/\n/g,' | '));run=null;serial++;clearInterval(r.timer);
+ try{if(window.speechSynthesis&&(speechBusy||speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel();}catch(e){}
+ clearTimeout(r.speechTimer);utterance=null;speechBusy=false;release(r);refresh();
+}
+function choose(m){stop();mode=m;$('instruction').textContent=configs[m]+'。STARTを押してください。';refresh();}
+function setAsset(url,label,obj=null){
+ if(assetObject)URL.revokeObjectURL(assetObject);
+ asset=url;assetObject=obj;assetKind=label;$('assetLabel').textContent=label;log('比較音源：'+label);
+}
+$('fetchTrack').onclick=async()=>{
+ if(run||fetchBusy)return;fetchBusy=true;controls();$('assetLabel').textContent='元BGMを取得中…';
+ try{
+  const response=await fetch(BGM,{mode:'cors',cache:'default'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const data=await response.blob();if(data.size<1024||data.type.includes('text/html'))throw Error('音源データではありません');
+  const obj=URL.createObjectURL(data);setAsset(obj,'元の外部MP3を端末内に取得済み（Blob、'+data.size+' bytes）',obj);
+ }catch(e){log('元BGM取得失敗（CORS/通信の可能性、確定不可）：'+e.message);$('assetLabel').textContent=assetKind+' ／ 元BGM取得失敗。ファイル選択可。';}
+ finally{fetchBusy=false;controls();}
+};
+$('bgmFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const obj=URL.createObjectURL(f);setAsset(obj,'端末から選択：'+f.name+'（'+f.size+' bytes、元曲との一致は利用者確認）',obj);};
+$('voiceFile').onchange=e=>{voiceFile=e.target.files[0]||null;log('Eの音声：'+(voiceFile?voiceFile.name:'検証音'));};
+function watchMedia(r,m,kind){
+ for(const ev of ['loadstart','loadedmetadata','canplay','play','playing','pause','waiting','stalled','suspend','ended','error','emptied','seeking']){
+  m.addEventListener(ev,()=>{if(run!==r)return;log(kind+' '+ev+' time='+m.currentTime.toFixed(2)+' ready='+m.readyState+' network='+m.networkState+(m.error?' error='+m.error.code+':'+(m.error.message||'') :''));if(kind==='BGM'&&ev==='playing'){r.ready=true;}refresh();});
+ }
+}
+function makeContext(r){if(!AC)throw Error('Web Audio 非対応');const c=new AC();r.context=c;c.addEventListener('statechange',()=>{if(run!==r)return;log('AudioContext '+c.state);refresh();});log('AudioContext 作成 '+c.state);return c;}
+async function decode(c,url){const f=await fetch(url);if(!f.ok)throw Error('HTTP '+f.status);return c.decodeAudioData(await f.arrayBuffer());}
+function bufferPlay(r,buffer,loop,volume){
+ const c=r.context,n=c.createBufferSource(),g=c.createGain();n.buffer=buffer;n.loop=loop;g.gain.value=volume;n.connect(g).connect(c.destination);r.nodes.add(n);
+ n.onended=()=>{r.nodes.delete(n);try{n.disconnect();g.disconnect();}catch(e){}};
+ n.start();return n;
+}
+function testBuffer(c){
+ const b=c.createBuffer(1,Math.round(c.sampleRate*.55),c.sampleRate),x=b.getChannelData(0);
+ for(let i=0;i<x.length;i++){const t=i/c.sampleRate,envelope=Math.min(1,t/.018,(.55-t)/.04);x[i]=.22*envelope*Math.sin(2*Math.PI*(t<.25?660:880)*t);}
+ return b;
+}
+async function start(){
+ if(!mode||run||fetchBusy)return;
+ const m=mode,r={id:++serial,mode:m,label:'',media:null,context:null,source:null,se:null,nodes:new Set(),ready:false,lastPos:0,lastMove:performance.now(),stall:false,speechTimer:0};
+ run=r;step=0;speechBusy=false;r.session=sessionType;r.applied='未確認';
+ const external=['A','B','F'].includes(m),url=external?BGM:asset;
+ r.label=external?'元の外部MP3':assetKind;
+ log('=== START '+m+' '+configs[m]+' / '+r.label+' / requested='+r.session+' ===');
+ try{r.applied=applySession(r.session);}catch(e){log('セッション設定失敗：'+e.message);r.applied='失敗';refresh();return;}
+ log('session='+sessionInfo()+' / TTS='+!!window.speechSynthesis+' / visibility='+document.visibilityState);
+ refresh();
+ r.timer=setInterval(()=>{
+  if(run!==r)return;
+  const pos=r.media?r.media.currentTime:r.context?.currentTime||0;
+  const t=performance.now();
+  if(Math.abs(pos-r.lastPos)>.015){if(r.stall)log('進行再開');r.lastMove=t;r.lastPos=pos;r.stall=false;}
+  else if(r.ready&&!r.stall&&t-r.lastMove>1250){r.stall=true;log('進行停止 >1.25秒 / '+details(r).replace(/\n/g,' | '));}
+  refresh();
+ },250);
+ try{
+  if(['D','E'].includes(m)){
+   const c=makeContext(r);
+   // resume() is called synchronously inside the real START gesture.
+   const resume=c.resume();
+   await resume;
+   const buffer=await decode(c,url);
+   if(run!==r)return;
+   r.source=bufferPlay(r,buffer,true,.45);r.ready=true;r.lastMove=performance.now();
+   log('Web Audio BGM 開始 / decoded '+buffer.duration.toFixed(2)+'秒、'+buffer.numberOfChannels+'ch');
+   if(m==='E'){
+    if(voiceFile){try{r.voice=await c.decodeAudioData(await voiceFile.arrayBuffer());log('収録音声デコード済み');}catch(e){log('収録音声失敗：'+e.message);r.voice=testBuffer(c);}}
+    else r.voice=testBuffer(c);
+   }
+  }else{
+   const media=new Audio();r.media=media;media.preload='auto';media.loop=true;media.volume=.5;watchMedia(r,media,'BGM');
+   // No crossOrigin attribute: matches production HTML Audio path.
+   media.src=url;
+   if(m==='F'){const c=makeContext(r);c.resume().catch(e=>log('電子音 resume '+e.message));}
+   await media.play();
+   if(run!==r)return;
+   log('BGM play() resolved');
+  }
+ }catch(e){if(run===r)log('START失敗：'+e.name+' '+e.message);}
+ finally{if(run===r)refresh();}
+}
+function speak(){
+ const r=run;if(!r||!r.ready||r.mode==='A'||speechBusy)return;
+ if(r.mode==='E'){
+  if(!r.voice){log('検証音声を読み込み中');return;}
+  r.context.resume().catch(e=>log('音声resume失敗：'+e.message));
+  bufferPlay(r,r.voice,false,.8);log('Web Audio 音声ファイル/検証音を再生（TTSなし）');refresh();return;
+ }
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){log('TTS非対応');return;}
+ const phrases=['さん、ひく、に、わ？','さん、ひく、に、わ？','さん、ひく、に、わ？'];
+ const u=new SpeechSynthesisUtterance(phrases[(step++)%phrases.length]);utterance=u;u.lang='ja-JP';u.rate=1.12;u.pitch=1;
+ const voices=speechSynthesis.getVoices().filter(v=>/^ja(?:-|$)/i.test(v.lang||''));
+ const v=voices.find(v=>/Kyoko/i.test(v.name))||voices.find(v=>/Haruka/i.test(v.name))||voices[0];if(v)u.voice=v;
+ speechBusy=true;refresh();log('TTS speak() '+u.text+' / voice='+(v?v.name:'default')+' / '+details(r).replace(/\n/g,' | '));
+ const finish=(event)=>{if(run!==r||utterance!==u)return;clearTimeout(r.speechTimer);log('TTS '+event+' / '+details(r).replace(/\n/g,' | '));utterance=null;speechBusy=false;refresh();};
+ u.onstart=()=>{if(run===r)log('TTS start / '+details(r).replace(/\n/g,' | '));};
+ u.onend=()=>finish('end');u.onerror=e=>finish('error '+e.error);
+ r.speechTimer=setTimeout(()=>finish('timeout 8秒（自動キャンセルなし）'),8000);
+ try{speechSynthesis.speak(u);}catch(e){finish('exception '+e.message);}
+}
+function se(){
+ const r=run;if(!r||r.mode!=='F')return;
+ try{if(!r.se){r.se=new Audio(SE);r.se.preload='auto';r.se.volume=.9;watchMedia(r,r.se,'SE');}r.se.currentTime=0;r.se.play().catch(e=>log('SE play失敗 '+e.message));}catch(e){log('SE失敗 '+e.message);}
+ if(r.context){r.context.resume().catch(()=>{});bufferPlay(r,testBuffer(r.context),false,.4);log('電子音 Web Audio 再生');}
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>choose(b.dataset.mode));
+document.querySelectorAll('[data-session]').forEach(b=>b.onclick=()=>{if(run||fetchBusy)return;sessionType=b.dataset.session;log('選択：'+sessionType);refresh();});
+document.querySelectorAll('[data-result]').forEach(b=>b.onclick=()=>{if(!run)return;const text='【'+run.mode+' / '+run.session+'】'+b.dataset.result+' / '+run.label+' / '+details().replace(/\n/g,' | ');results.push(text);log('判定 '+text);$('results').textContent=results.join('\n\n');stop();});
+$('start').onclick=start;$('stop').onclick=stop;$('speak').onclick=speak;$('se').onclick=se;
+$('clear').onclick=()=>{stop();lines=[];results=[];$('results').textContent='結果なし';$('log').textContent='準備完了';$('copyFallback').hidden=true;};
+$('copy').onclick=async()=>{
+ const report='引き算侍 音声診断 v1.1\n'+navigator.userAgent+'\n\n'+(results.join('\n\n')||'手動判定なし')+'\n\n'+details()+'\n\n'+lines.join('\n');
+ try{await navigator.clipboard.writeText(report);$('copy').textContent='コピー済み';}catch(e){$('copyFallback').hidden=false;$('copyFallback').value=report;$('copyFallback').focus();$('copyFallback').select();try{if(document.execCommand('copy'))$('copy').textContent='コピー済み';}catch(e){}}
+};
+document.addEventListener('visibilitychange',()=>log('visibility '+document.visibilityState+' / '+details().replace(/\n/g,' | ')));
+try{navigator.audioSession?.addEventListener('statechange',()=>log('AudioSession '+sessionInfo()));}catch(e){}
+window.addEventListener('pagehide',stop);
+log('診断開始 / AudioSession '+sessionInfo());choose('B');
+</script></body></html>
