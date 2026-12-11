@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ひきざんざむらい</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ★ 共通ヘッダー（ロゴ＋ハンバーガー） -->
+  <header class="top-ui">
+    <div class="logo-wrap">
+      <img
+        src="https://i.postimg.cc/ydZvc1T3/IMG-2159.png"
+        alt="ひきざんざむらい"
+        class="app-logo"
+      />
+    </div>
+
+    <button class="hamburger-btn" aria-label="メニュー">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+  </header>
+
+  <!-- ★ ハンバーガーから開くメニュー -->
+  <nav id="nav-menu" class="overlay-menu" aria-hidden="true">
+    <div class="overlay-inner">
+      <button class="overlay-item" data-target="#home">Home</button>
+      <button class="overlay-item" data-target="#levels">Levels</button>
+      <button class="overlay-item" data-target="#logs">Records</button>
+      <button class="overlay-item" data-target="#wrong">Mistakes</button>
+      <button class="overlay-item" data-target="#edit">Settings</button>
+
+      <button class="overlay-item" data-target="#sync">ログイン・同期</button>
+   </div>
+      </nav>
+
+  <!-- ===== ホーム画面（プール背景つき） ===== -->
+  <div id="home-shell" class="app-shell">
+
+    <!-- メイン：ヒーロー＋ミッションカード -->
+    <main class="main-area">
+      <div class="hero-card-row">
+        <!-- ヒーロー -->
+        <div class="hero-wrap">
+          <img
+            src="https://i.postimg.cc/RFV1MwPf/4BBD934E-101C-4913-85B4-9D2B5D11B717.png"
+            alt="レッドマリンヒーロー"
+            class="hero-img"
+          />
+        </div>
+
+        <!-- ミッションカード（きょうのチャレンジ表示＋STARTボタン） -->
+        <section class="mission-card">
+          <div class="card-header">
+            <div class="card-lv">
+              <span class="lv-label">Lv.</span>
+              <span class="lv-num" id="home-lv">7</span>
+            </div>
+            <div class="card-next" id="home-next">LEVEL 8<br>マス：あり</div>
+          </div>
+
+          <div class="card-count" id="home-count">1かいめ</div>
+          <button class="start-btn" id="btn-start">
+            <span class="start-icon">★</span>
+            <span class="start-text">START</span>
+          </button>
+        </section>
+      </div>
+    </main>
+
+  </div><!-- /#home-shell -->
+
+  <!-- ===== 計算アプリ部分（旧たしざんアプリ） ===== -->
+  <div id="calc-shell" class="hidden">
+    <div id="calc-main">
+      <!-- レベル別 -->
+      <section id="page-levels" class="card hidden">
+        <h2 class="page-title">LEVELS</h2>
+        <div id="level-grid" class="level-grid"></div>
+        <div class="row" style="margin-top:4px">
+          <span class="pill" id="dots-pill">ますひょうじ：<strong id="dots-label">ON</strong></span>
+        </div>
+        <div class="start-wrap" style="display:flex;justify-content:center;gap:10px;margin-top:16px">
+          <button id="btn-start-level" class="start-btn start-btn-sub">
+            <span class="start-icon">★</span>
+            <span class="start-text">START</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- クイズ -->
+      <section id="page-quiz" class="card hidden">
+        <div class="card-body">
+          <h2 class="page-title quiz-title">QUIZ</h2>
+          <div class="quiz-top">
+            <div class="quiz-meta sm muted"><span id="level-indicator"></span></div>
+            <div class="display big" id="question">
+              <span id="exprL"></span> = <span id="answerInline"></span>
+            </div>
+            <div id="countdown" class="countdown"></div>
+            <div class="grid25-wrap">
+              <div id="grid25" class="grid25"></div>
+            </div>
+          </div>
+          <div class="quiz-bottom">
+            <div class="mini-pad" id="mini-pad"></div>
+            <div class="quit-wrap" style="margin-top:8px;text-align:center">
+              <button class="btn" onclick="stopQuiz()">⏹ やめる</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- クリア（ログ用に残しつつ、見た目はオーバーレイがメイン） -->
+      <section id="page-finish" class="card hidden" style="text-align:center">
+        <h2 class="page-title">RESULT</h2>
+        <div id="result-performance" class="md" style="margin-top:8px">
+          <div>平均タイム：<strong><span id="avg-time">0.00</span> 秒</strong></div>
+          <div class="stars" id="star-line">☆☆☆</div>
+          <div class="sm muted" id="star-note">2.70秒以内★3 / 3.30秒以内★2 / 3.80秒以内★1</div>
+          <div id="challenge-note" class="sm muted" style="margin-top:6px"></div>
+        </div>
+        <div id="ranking" class="md" style="margin-top:10px">
+          <div id="rank-summary" class="md"></div>
+          <ol id="rank-list" class="md" style="margin-top:6px"></ol>
+        </div>
+        <div class="start-wrap" style="margin-top:12px">
+          <button id="btn-restart" class="start-btn start-btn-sub">
+            <span class="start-icon">★</span>
+            <span class="start-text">START</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 苦手 -->
+      <section id="page-wrong" class="card hidden">
+        <h2 class="page-title">MISTAKES</h2>
+        <ul id="wrong-list"></ul>
+        <div class="row" style="margin-top:8px">
+          <button class="btn subtle" onclick="clearWrong()">リセット</button>
+        </div>
+      </section>
+
+      <!-- 記録 -->
+      <section id="page-logs" class="card hidden">
+        <h2 class="page-title">RECORDS</h2>
+        <div class="row" style="margin-bottom:8px">
+          <button class="btn" id="copy-logs">コピペ</button>
+        </div>
+        <table class="log-table" id="log-table">
+          <thead>
+            <tr>
+              <th>日付</th><th>回</th><th>チャレンジLv</th><th>問題Lv</th>
+              <th>マス</th><th>★</th><th>平均</th><th>間違い一覧</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- 編集 -->
+      <section id="page-edit" class="card hidden">
+        <h2 class="page-title">SETTINGS</h2>
+
+        <div id="challenge-controls" class="editor-controls">
+          <label>チャレンジモード：
+            <select id="challenge-mode">
+              <option value="normal">きょうのチャレンジ</option>
+              <option value="super">SUPER(1→MAX Lv.)</option>
+              <option value="special">SPECIAL(個別設定)</option>
+              <option value="strong">STRONG(Min-Max random)</option>
+            </select>
+          </label>
+          <label>MAXレベル選択：
+            <select id="l13-base"></select>
+          </label>
+           <label>STRONG最小：
+            <select id="strong-min"></select>
+          </label>
+          <label>開始回：
+            <select id="start-from"></select>
+          </label>
+
+          <!-- ★ v06: STRONGの最小Lv -->
+         
+
+          <button id="reset-count" class="btn">回数を1回目に戻す</button>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <label>レベル：<select id="edit-level"></select></label>
+        </div>
+
+        <textarea id="editor" style="width:100%;min-height:240px"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" onclick="saveList()">保存</button>
+          <button class="btn" onclick="resetToDefault()">初期リストに戻す</button>
+          <span class="sm muted right">このレベルの問題数：<span id="edit-count">0</span></span>
+        </div>
+
+        <!-- SPECIAL モード設定 -->
+        <div id="special-config" class="special-config">
+          <h3 class="special-title">SPECIAL MODE</h3>
+          <p class="special-note sm">
+            ⭐︎
+          </p>
+          <div class="special-rows"></div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn" id="special-save">SPECIAL設定を保存</button>
+          </div>
+        </div>
+      </section>
+      <section id="page-sync" class="card hidden">
+        <h2 class="page-title">ログイン・同期</h2>
+        <p id="sync-account"></p>
+        <p id="sync-status" role="status" aria-live="polite">接続確認中…</p>
+        <div class="sync-actions">
+          <button class="btn" id="sync-login" disabled>Googleでログイン</button>
+          <button class="btn" id="sync-retry" hidden>今すぐ同期</button>
+          <button class="btn" id="sync-recover" hidden>クラウドの記録を読み込む</button>
+          <button class="btn" id="sync-backup">記録をバックアップ</button>
+          <button class="btn" id="sync-logout" hidden>ログアウト</button>
+        </div>
+        <p class="sm muted">同じGoogleアカウントで学習記録を引き継げます。同期済みを確認してから端末を切り替えてください。</p>
+      </section>
+    </div><!-- /#calc-main -->
+  </div><!-- /#calc-shell -->
+
+  <!-- ★ CLEAR オーバーレイ（星評価＋タイム表示） -->
+  <div class="clear-overlay" id="clearOverlay">
+    <div class="clear-card">
+      <img
+        src="https://i.postimg.cc/Pp9zDmw8/0953DF1B-1213-4371-870B-AA47F578E2BB.png"
+        alt="ヒーロー"
+        class="clear-hero"
+      >
+
+      <div class="clear-stars">
+        <svg class="clear-star left empty" viewBox="0 0 100 100">
+          <path
+            fill="#facc15" stroke="#b45309" stroke-width="6"
+            d="M50 7 L63 36 L95 38 L71 58 L78 90 L50 73 L22 90 L29 58 L5 38 L37 36 Z" />
+        </svg>
+
+        <svg class="clear-star center filled" viewBox="0 0 100 100">
+          <path
+            fill="#facc15" stroke="#b45309" stroke-width="6"
+            d="M50 7 L63 36 L95 38 L71 58 L78 90 L50 73 L22 90 L29 58 L5 38 L37 36 Z" />
+        </svg>
+
+        <svg class="clear-star right empty" viewBox="0 0 100 100">
+          <path
+            fill="#facc15" stroke="#b45309" stroke-width="6"
+            d="M50 7 L63 36 L95 38 L71 58 L78 90 L50 73 L22 90 L29 58 L5 38 L37 36 Z" />
+        </svg>
+      </div>
+
+      <!-- ★ v06: 何回目か -->
+      <div class="clear-round" id="clearRound"></div>
+
+      <div class="clear-title">CLEAR!</div>
+      <div class="clear-time" id="clearTime">05秒00</div>
+
+      <button class="clear-start-btn" id="restartBtn">START</button>
+    </div>
+  </div>
+
+  <!-- ▼ 10円ゲット ポップアップ（10回クリア時） ▼ -->
+  <div class="reward-overlay" id="yenReward" aria-hidden="true">
+    <div class="reward-content">
+      <div class="reward-image-wrap">
+        <img
+          src="https://i.postimg.cc/CSs0KGRf/AFA157ED-2026-4364-A044-16D65F4A30EF.png"
+          alt="10円ゲット"
+          class="reward-image"
+        >
+        <button class="reward-ok-btn" id="rewardOkBtn">OK</button>
+      </div>
+    </div>
+  </div>
+<!-- ▼ 復習完了ポップアップ -->
+<div class="review-overlay" id="reviewOverlay" aria-hidden="true">
+  <div class="review-content">
+    <div class="review-image-wrap" id="reviewImageWrap">
+      <img
+        src="https://i.postimg.cc/PrYPLPv2/42CAB222-5073-464F-986B-D4BB96D09153.png"
+        alt="復習完了"
+        class="review-image"
+      >
+      <button class="review-ok-btn" id="reviewOkBtn">OK</button>
+    </div>
+  </div>
+</div>
+  <script src="script.js"></script>
+</body>
+</html>
