@@ -254,8 +254,8 @@ function ensureAudio(){
 }
 function canPlayBgm(){return bgmWanted&&!document.hidden&&(state.starting||state.inGame||location.hash==='#quiz');}
 function prepareMedia(){
- if(!bgmAudio){bgmAudio=new Audio(BGM_URL);bgmAudio.preload='auto';bgmAudio.loop=true;bgmAudio.volume=.5;bgmAudio.addEventListener('pause',()=>{if(canPlayBgm()&&!speechActive)scheduleBgmRecovery();});}
- if(!correctSeAudio){correctSeAudio=new Audio(CORRECT_SE_URL);correctSeAudio.preload='auto';correctSeAudio.volume=.9;correctSeAudio.addEventListener('ended',scheduleBgmRecovery);}
+ if(!bgmAudio){bgmAudio=new Audio(BGM_URL);bgmAudio.preload='auto';bgmAudio.loop=true;bgmAudio.volume=.15;bgmAudio.addEventListener('pause',()=>{if(canPlayBgm()&&!speechActive)scheduleBgmRecovery();});}
+ if(!correctSeAudio){correctSeAudio=new Audio(CORRECT_SE_URL);correctSeAudio.preload='auto';correctSeAudio.volume=1;correctSeAudio.addEventListener('ended',scheduleBgmRecovery);}
 }
 function resumeBgm(){
  if(!canPlayBgm()||speechActive||!bgmAudio||!bgmAudio.paused||bgmPending)return;
@@ -270,7 +270,7 @@ function stopBgm(){bgmWanted=false;clearTimeout(bgmRetry);if(bgmAudio){try{bgmAu
 function playCorrectSe(){try{prepareMedia();correctSeAudio.currentTime=0;const p=correctSeAudio.play();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
 function playBeep(f=440,d=200,type='sine',g=.06,delayMs=0){
  ensureAudio();if(!audioCtx)return;
- try{const c=audioCtx,t0=c.currentTime+(delayMs||0)/1000,o=c.createOscillator(),ga=c.createGain();o.type=type;o.frequency.value=f;ga.gain.value=g;o.connect(ga).connect(c.destination);activeBeeps.add(o);o.onended=()=>{activeBeeps.delete(o);try{o.disconnect();ga.disconnect();}catch(_){}};o.start(t0);o.stop(t0+d/1000);}catch(_){}
+ try{const c=audioCtx,t0=c.currentTime+(delayMs||0)/1000,o=c.createOscillator(),ga=c.createGain();o.type=type;o.frequency.value=f;ga.gain.value=Math.min(.24,g*1.4);o.connect(ga).connect(c.destination);activeBeeps.add(o);o.onended=()=>{activeBeeps.delete(o);try{o.disconnect();ga.disconnect();}catch(_){}};o.start(t0);o.stop(t0+d/1000);}catch(_){}
 }
 function stopBeeps(){for(const o of activeBeeps){try{o.stop();}catch(_){}}activeBeeps.clear();}
 function soundCorrect(){playCorrectSe();}
@@ -299,7 +299,7 @@ async function speakJa(text,rate=1.1){
  const gen=++speechGeneration;const voice=await prepareVoices();
  if(gen!==speechGeneration||document.hidden)return;
  return new Promise(resolve=>{
-  let timer,settled=false;const u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang='ja-JP';u.rate=rate;u.pitch=1;
+  let timer,settled=false;const u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang='ja-JP';u.rate=rate;u.pitch=1;u.volume=1;
   const finish=(recover=true)=>{if(settled)return;settled=true;clearTimeout(timer);u.onend=null;u.onerror=null;if(speechActive?.utterance===u)speechActive=null;if(recover)scheduleBgmRecovery();resolve();};
   speechActive={utterance:u,finish};u.onend=()=>finish();u.onerror=()=>finish();
   timer=setTimeout(()=>{if(speechActive?.utterance===u)cancelSpeech();else finish(false);},Math.max(4000,text.length*300));
